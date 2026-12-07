@@ -1,0 +1,7 @@
+{
+  "name": "SGX V-Commerce — Spatialgineers XR Storefront",
+  "description": "VR-first, mobile-enabled and AR-ready spatial commerce platform powered by Spatialgineers, featuring 3D showroom merchandising, Merchant Studio, Highbot avatar system, SGX Pass Forge, interactive Holo Card studio, and Reactor XP rewards.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

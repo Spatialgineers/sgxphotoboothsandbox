@@ -1,0 +1,269 @@
+@import "tailwindcss";
+
+@theme {
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --font-display: 'Orbitron', sans-serif;
+  --font-hud: 'Chakra Petch', sans-serif;
+  --font-body: 'Exo 2', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+}
+
+:root {
+  /* Official SGX Design System v2026.10 Palette */
+  --SGX_Blue: #32527b;
+  --SGX_Grey: #888888;
+  --SGX_Dark_Grey: #333333;
+  --SGX_Yellow: #fdcc0d;
+  --SGX_Orange: #b87000;
+  --SGX_Cyan: #00ddff;
+  --SGX_Neon_Orange: #ffbb00;
+  --SGX_Metal_Dark: #1a1a1a;
+  --SGX_Black_Base: #050505;
+  --SGX_White: #ffffff;
+  --SGX_Cream: #fff9e2;
+
+  /* Semantic Dark HUD Roles */
+  --surface: #050505;
+  --panel: rgba(16, 18, 22, 0.92);
+  --panel-solid: #121418;
+  --panel-line: rgba(50, 82, 123, 0.65);
+  --line: #2a3340;
+  --ink: #ffffff;
+  --ink-muted: #98a2b3;
+  --action-line: #fdcc0d;
+  --action-tint: rgba(253, 204, 13, 0.08);
+  --on-action: #050505;
+  --ground-tint: rgba(184, 112, 0, 0.14);
+  --telemetry: #00ddff;
+  --alert-line: #ffbb00;
+  --on-alert: #050505;
+  --focus-ring: #00ddff;
+
+  /* Shape & Spacing */
+  --cut-lg: 15px;
+  --cut-md: 10px;
+  --cut-sm: 7px;
+  --glow-action: 0 0 15px rgba(253, 204, 13, 0.45);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--SGX_Black_Base);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Official SGX 45-degree chamfered container with continuous border */
+.sgx-cut {
+  position: relative;
+  isolation: isolate;
+  --sgx-edge: var(--panel-line);
+  --sgx-fill: var(--panel);
+  --sgx-cut: var(--cut-lg);
+  clip-path: polygon(
+    var(--sgx-cut) 0,
+    100% 0,
+    100% calc(100% - var(--sgx-cut)),
+    calc(100% - var(--sgx-cut)) 100%,
+    0 100%,
+    0 var(--sgx-cut)
+  );
+  background: var(--sgx-edge);
+  padding: 1px;
+}
+
+.sgx-cut-inner {
+  width: 100%;
+  height: 100%;
+  background: var(--sgx-fill);
+  clip-path: polygon(
+    calc(var(--sgx-cut) - 1px) 0,
+    100% 0,
+    100% calc(100% - var(--sgx-cut) + 1px),
+    calc(100% - var(--sgx-cut) + 1px) 100%,
+    0 100%,
+    0 calc(var(--sgx-cut) - 1px)
+  );
+}
+
+/* Hardware Switch Button: outline at rest, solid SGX Yellow with black ink on hover/active */
+.sgx-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-family: var(--font-hud);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 1px solid var(--action-line);
+  background: var(--action-tint);
+  color: var(--action-line);
+  clip-path: polygon(
+    9px 0,
+    100% 0,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0 100%,
+    0 9px
+  );
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.sgx-btn:hover,
+.sgx-btn.is-active,
+.sgx-btn[aria-pressed='true'] {
+  background: var(--SGX_Yellow);
+  border-color: var(--SGX_Yellow);
+  color: var(--on-action);
+}
+
+.sgx-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sgx-btn:disabled {
+  border-color: var(--SGX_Dark_Grey);
+  background: transparent;
+  color: var(--SGX_Grey);
+  cursor: not-allowed;
+}
+
+.sgx-btn--solid {
+  background: var(--SGX_Yellow);
+  border-color: var(--SGX_Yellow);
+  color: var(--on-action);
+}
+
+.sgx-btn--solid:hover {
+  background: #ffe055;
+  border-color: #ffe055;
+  color: var(--on-action);
+}
+
+.sgx-btn--ground {
+  border-color: var(--SGX_Blue);
+  background: rgba(50, 82, 123, 0.18);
+  color: var(--ink);
+}
+
+.sgx-btn--ground:hover,
+.sgx-btn--ground.is-active {
+  border-color: var(--SGX_Cyan);
+  background: rgba(0, 221, 255, 0.14);
+  color: var(--SGX_Cyan);
+}
+
+.sgx-btn--copper {
+  border-color: var(--SGX_Orange);
+  background: var(--ground-tint);
+  color: #f3c677;
+}
+
+.sgx-btn--copper:hover,
+.sgx-btn--copper.is-active {
+  background: var(--SGX_Orange);
+  border-color: var(--SGX_Orange);
+  color: var(--on-action);
+}
+
+.sgx-btn--sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+}
+
+/* Telemetry Readout */
+.sgx-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sgx-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.sgx-hud-label {
+  font-family: var(--font-hud);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Engineering Range Slider */
+.sgx-range {
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.sgx-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--SGX_Blue);
+}
+
+.sgx-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 18px;
+  margin-top: -8px;
+  background: var(--SGX_Yellow);
+  border: 1px solid var(--SGX_Black_Base);
+}
+
+/* Technical Grid Background Pattern for modals / drawers */
+.sgx-grid-bg {
+  background-color: #0b0d11;
+  background-image:
+    linear-gradient(to right, rgba(50, 82, 123, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(50, 82, 123, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Scrollbar Styling */
+.sgx-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sgx-scroll::-webkit-scrollbar-track {
+  background: #0d1015;
+}
+.sgx-scroll::-webkit-scrollbar-thumb {
+  background: #32527b;
+}
+.sgx-scroll::-webkit-scrollbar-thumb:hover {
+  background: #fdcc0d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgx-btn {
+    transition: none;
+  }
+}
