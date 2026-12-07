@@ -290,6 +290,64 @@ function drawGuildHallPillarPlaque(pillar: PillarMeta, isActive: boolean): THREE
   return tex;
 }
 
+/** Crisp 3D Price & Product Name Holo-Tag mounted on every buyable showroom bay pedestal */
+function drawBayPriceTag(product: SpatialProduct): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 200;
+  const ctx = canvas.getContext('2d')!;
+  const pillarMeta = SGX_PILLARS[product.pillar];
+  const accent = finishColor(pillarMeta);
+
+  // Dark SGX Navy plate
+  ctx.fillStyle = 'rgba(5, 9, 18, 0.96)';
+  ctx.fillRect(0, 0, 512, 200);
+
+  // Top accent strip
+  ctx.fillStyle = accent;
+  ctx.fillRect(10, 8, 492, 10);
+
+  // Chamfered 45° frame
+  ctx.strokeStyle = '#FDCC0D';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(22, 8);
+  ctx.lineTo(502, 8);
+  ctx.lineTo(502, 178);
+  ctx.lineTo(486, 192);
+  ctx.lineTo(10, 192);
+  ctx.lineTo(10, 20);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Pillar / Store badge + Price in Signature Yellow
+  ctx.fillStyle = pillarMeta.textColor;
+  ctx.font = '700 18px "Share Tech Mono", monospace';
+  ctx.fillText(`EN VENTA · ${pillarMeta.label.toUpperCase()}`, 26, 48);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FDCC0D';
+  ctx.font = '900 38px Orbitron, sans-serif';
+  ctx.fillText(`$${product.priceUsd}`, 486, 56);
+  ctx.textAlign = 'left';
+
+  // Product Name (2-line safe truncation)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 28px Orbitron, sans-serif';
+  ctx.fillText(product.name.slice(0, 22), 26, 110);
+
+  // Subtitle / Action CTA bar
+  ctx.fillStyle = 'rgba(253, 204, 13, 0.16)';
+  ctx.fillRect(24, 136, 464, 38);
+  ctx.fillStyle = '#FDCC0D';
+  ctx.font = '700 20px "Share Tech Mono", monospace';
+  ctx.fillText('▸ CLIC PARA INSPECCIONAR Y COMPRAR', 38, 162);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandleRef }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const store = useSgxStore();
@@ -375,60 +433,62 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     pmremGenerator.dispose();
 
     // Player Rig for VR Locomotion & Camera
+    // Keep at world origin (0, 0, 0) on desktop/mobile so OrbitControls operates cleanly in true world space;
+    // shifted forward to z = 3.6 exclusively when an immersive-vr session starts.
     const playerRig = new THREE.Group();
-    playerRig.position.set(0, 0, 3.6);
+    playerRig.position.set(0, 0, 0);
     scene.add(playerRig);
 
     const camera = new THREE.PerspectiveCamera(
-      46,
+      52,
       container.clientWidth / Math.max(1, container.clientHeight),
       0.08,
-      80,
+      90,
     );
-    camera.position.set(0, 1.72, 0);
+    camera.position.set(0, 2.75, 6.2);
     playerRig.add(camera);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.38, -1.2);
+    controls.target.set(0, 1.35, -1.8);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 1.15;
-    controls.maxDistance = 13.5;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 18.0;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.update();
 
     // Official Guild Hall Lighting (sgx-guild-hall: HemisphereLight(0xbcd6ff, 0x0a0f18, 0.55) + Stage SpotLight)
-    const hemiLight = new THREE.HemisphereLight(0xbcd6ff, 0x0a0f18, 0.65);
+    const hemiLight = new THREE.HemisphereLight(0xbcd6ff, 0x0a0f18, 0.68);
     scene.add(hemiLight);
 
-    const stageSpotLight = new THREE.SpotLight(0xfff1c2, 60, 22, Math.PI / 5, 0.5, 1.4);
-    stageSpotLight.position.set(0, 6.2, 0.8);
-    stageSpotLight.target.position.set(0, 1.0, -1.5);
+    const stageSpotLight = new THREE.SpotLight(0xfff1c2, 65, 26, Math.PI / 4.5, 0.5, 1.35);
+    stageSpotLight.position.set(0, 6.8, 1.0);
+    stageSpotLight.target.position.set(0, 1.0, -2.0);
     scene.add(stageSpotLight);
     scene.add(stageSpotLight.target);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
-    keyLight.position.set(3.5, 6.5, 4.0);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    keyLight.position.set(4.0, 7.5, 4.5);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 20;
-      keyLight.shadow.camera.left = -6;
-      keyLight.shadow.camera.right = 6;
-      keyLight.shadow.camera.top = 6;
-      keyLight.shadow.camera.bottom = -6;
+      keyLight.shadow.camera.far = 24;
+      keyLight.shadow.camera.left = -8;
+      keyLight.shadow.camera.right = 8;
+      keyLight.shadow.camera.top = 8;
+      keyLight.shadow.camera.bottom = -8;
       keyLight.shadow.bias = -0.0005;
       keyLight.shadow.normalBias = 0.02;
     }
     scene.add(keyLight);
 
-    const rimCyanLight = new THREE.PointLight(0x00ddff, 12, 16);
-    rimCyanLight.position.set(-3.2, 3.1, -2.5);
+    const rimCyanLight = new THREE.PointLight(0x00ddff, 14, 18);
+    rimCyanLight.position.set(-4.2, 3.6, -4.5);
     scene.add(rimCyanLight);
 
-    const accentGoldLight = new THREE.PointLight(0xfdcc0d, 10, 14);
-    accentGoldLight.position.set(3.2, 2.5, -2.5);
+    const accentGoldLight = new THREE.PointLight(0xfdcc0d, 12, 18);
+    accentGoldLight.position.set(4.2, 3.2, -4.5);
     scene.add(accentGoldLight);
 
     // Showroom Environment Group (hidden cleanly in AR Passthrough)
@@ -439,9 +499,9 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     const dustCount = isSoftwareGl ? 120 : 320;
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
-      dustPositions[i * 3] = (Math.random() - 0.5) * 18;
-      dustPositions[i * 3 + 1] = 0.25 + Math.random() * 5.2;
-      dustPositions[i * 3 + 2] = -6.5 + Math.random() * 11;
+      dustPositions[i * 3] = (Math.random() - 0.5) * 20;
+      dustPositions[i * 3 + 1] = 0.35 + Math.random() * 5.8;
+      dustPositions[i * 3 + 2] = -9.0 + Math.random() * 14;
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
@@ -458,7 +518,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     );
     showroomEnvGroup.add(dustPoints);
 
-    // Official Guild Hall Backdrop Neon Strips & Twin SGX Lightning Bolts (sgx-guild-hall: "dos rayos SGX grandes en la pared del fondo")
+    // Official Guild Hall Backdrop Neon Strips & Twin SGX Lightning Bolts (placed cleanly on back wall behind the 6 pillars)
     const makeSgxBoltPoints = (cx: number, cy: number, cz: number, scale: number) => [
       new THREE.Vector3(cx + 0.22 * scale, cy + 0.95 * scale, cz),
       new THREE.Vector3(cx - 0.28 * scale, cy + 0.12 * scale, cz),
@@ -471,11 +531,11 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     const boltMatGold = new THREE.LineBasicMaterial({ color: 0xfdcc0d, transparent: true, opacity: 0.72 });
     const boltMatCyan = new THREE.LineBasicMaterial({ color: 0x00ddff, transparent: true, opacity: 0.72 });
     const leftHallBolt = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(makeSgxBoltPoints(-2.8, 3.6, -5.6, 1.15)),
+      new THREE.BufferGeometry().setFromPoints(makeSgxBoltPoints(-4.0, 4.2, -8.4, 1.25)),
       boltMatCyan,
     );
     const rightHallBolt = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(makeSgxBoltPoints(2.8, 3.6, -5.6, 1.15)),
+      new THREE.BufferGeometry().setFromPoints(makeSgxBoltPoints(4.0, 4.2, -8.4, 1.25)),
       boltMatGold,
     );
     showroomEnvGroup.add(leftHallBolt, rightHallBolt);
@@ -510,9 +570,9 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     floorBase.receiveShadow = !isSoftwareGl;
     showroomEnvGroup.add(floorBase);
 
-    // Architectural Showroom Overhead Halo Ring
+    // Architectural Showroom Overhead Halo Ring (elevated cleanly into upper airspace at y = 4.95)
     const overheadRing = new THREE.Mesh(
-      new THREE.TorusGeometry(4.4, 0.035, 12, 64),
+      new THREE.TorusGeometry(5.4, 0.038, 12, 72),
       new THREE.MeshStandardMaterial({
         color: 0x32527b,
         emissive: 0x00ddff,
@@ -522,27 +582,27 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       }),
     );
     overheadRing.rotation.x = Math.PI / 2;
-    overheadRing.position.set(0, 4.15, -1.2);
+    overheadRing.position.set(0, 4.95, -2.6);
     showroomEnvGroup.add(overheadRing);
 
-    // Center Hero Pedestal Assembly
+    // Center Hero Pedestal Assembly (cleanly anchored at (0, 0, -1.2), 0.90m high)
     const heroPedestalGroup = new THREE.Group();
     heroPedestalGroup.position.set(0, 0, -1.2);
     showroomEnvGroup.add(heroPedestalGroup);
 
     const pedBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.15, 0.22, 8),
+      new THREE.CylinderGeometry(0.96, 1.14, 0.20, 8),
       new THREE.MeshStandardMaterial({ color: 0x12161e, metalness: 0.88, roughness: 0.24 }),
     );
-    pedBase.position.y = 0.11;
+    pedBase.position.y = 0.10;
     pedBase.receiveShadow = !isSoftwareGl;
     heroPedestalGroup.add(pedBase);
 
     const pedStem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.62, 0.78, 0.62, 8),
-      new THREE.MeshStandardMaterial({ color: 0x19202b, metalness: 0.8, roughness: 0.3 }),
+      new THREE.CylinderGeometry(0.64, 0.78, 0.62, 8),
+      new THREE.MeshStandardMaterial({ color: 0x19202b, metalness: 0.82, roughness: 0.28 }),
     );
-    pedStem.position.y = 0.52;
+    pedStem.position.y = 0.51;
     heroPedestalGroup.add(pedStem);
 
     const pedTop = new THREE.Mesh(
@@ -568,7 +628,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     innerRing.position.y = 0.94;
     heroPedestalGroup.add(innerRing);
 
-    // Secondary Semicircle Merchandising Bays (100% real official SGX GLBs)
+    // Secondary Side Gallery Merchandising Bays (Left & Right Wings — zero overlap with Back Pillars)
     const bayGroup = new THREE.Group();
     showroomEnvGroup.add(bayGroup);
     const bayHitMeshes: THREE.Mesh[] = [];
@@ -588,9 +648,9 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       setHallGlow?: (g: number) => void;
     }> = [];
 
-    // Central Overhead Orbital Core (`sgx-icon.glb`) + Fresnel Energy Shell (`sgx-shaders`)
+    // Central Overhead Orbital Core (`sgx-icon.glb`) + Fresnel Energy Shell (`sgx-shaders`) at y = 4.95
     const orbitalCoreGroup = new THREE.Group();
-    orbitalCoreGroup.position.set(0, 4.15, -1.2);
+    orbitalCoreGroup.position.set(0, 4.95, -2.6);
     showroomEnvGroup.add(orbitalCoreGroup);
 
     const fresnelUniforms = {
@@ -598,7 +658,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       uTime: { value: 0 },
     };
     const fresnelShell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.74, 24, 24),
+      new THREE.SphereGeometry(0.84, 24, 24),
       new THREE.ShaderMaterial({
         uniforms: fresnelUniforms,
         vertexShader: FRESNEL_VERT,
@@ -613,58 +673,58 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     const orbitalCoreModelAnchor = new THREE.Group();
     orbitalCoreGroup.add(orbitalCoreModelAnchor);
 
-    // High-Orbit SGX Guild Crest Easter Egg (`Sgxgs 1.glb` — clickable for +50 XP!)
+    // High-Orbit SGX Guild Crest Easter Egg (`Sgxgs 1.glb` — elevated safely at y = 4.65)
     const guildEasterEggGroup = new THREE.Group();
-    guildEasterEggGroup.position.set(2.5, 3.85, -1.2);
+    guildEasterEggGroup.position.set(3.2, 4.65, -2.6);
     showroomEnvGroup.add(guildEasterEggGroup);
 
     const guildOrbHitMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.55, 12, 12),
+      new THREE.SphereGeometry(0.58, 12, 12),
       new THREE.MeshBasicMaterial({ visible: false }),
     );
     guildEasterEggGroup.add(guildOrbHitMesh);
 
     const guildOrbRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.012, 8, 32),
+      new THREE.TorusGeometry(0.44, 0.012, 8, 32),
       new THREE.MeshBasicMaterial({ color: 0xfdcc0d }),
     );
     guildEasterEggGroup.add(guildOrbRing);
 
-    // Autonomous Patrol Recon Drone (`apex-drone.glb`)
+    // Autonomous Patrol Recon Drone (`apex-drone.glb` — high upper airspace y = 3.75, >1.5m above all pillars/bays)
     const patrolDroneGroup = new THREE.Group();
-    patrolDroneGroup.position.set(-2.6, 2.75, -1.8);
+    patrolDroneGroup.position.set(-3.2, 3.75, -1.6);
     showroomEnvGroup.add(patrolDroneGroup);
 
     const droneScanCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.45, 1.35, 16, 1, true),
+      new THREE.ConeGeometry(0.38, 1.1, 16, 1, true),
       new THREE.MeshBasicMaterial({
         color: 0x00ddff,
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.12,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
-    droneScanCone.position.y = -0.72;
+    droneScanCone.position.y = -0.62;
     patrolDroneGroup.add(droneScanCone);
 
-    // Tu Estudio 3D High Vibes Ball Hoop Station (`high-vibes-ball.glb`)
+    // Tu Estudio 3D High Vibes Ball Hoop Station (`high-vibes-ball.glb`) — Clean Left Front Flank (mirrors Highbot!)
     const hoopStationGroup = new THREE.Group();
     showroomEnvGroup.add(hoopStationGroup);
 
-    // Launch Pad on Left Flank
-    const ballPadPos = new THREE.Vector3(-1.65, 0.56, -0.82);
-    const hoopTargetPos = new THREE.Vector3(-2.35, 2.25, -2.55);
+    // Symmetric Left Front Flank Launch Pad (-2.55, 0.56, 1.05) shooting outward-left to unobstructed Hoop (-4.35, 2.25, 2.45)
+    const ballPadPos = new THREE.Vector3(-2.55, 0.56, 1.05);
+    const hoopTargetPos = new THREE.Vector3(-4.35, 2.25, 2.45);
 
     const ballLaunchPedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.36, 0.52, 8),
+      new THREE.CylinderGeometry(0.30, 0.38, 0.52, 8),
       new THREE.MeshStandardMaterial({ color: 0x151a22, metalness: 0.85, roughness: 0.25 }),
     );
     ballLaunchPedestal.position.set(ballPadPos.x, 0.26, ballPadPos.z);
     hoopStationGroup.add(ballLaunchPedestal);
 
     const ballLaunchRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.3, 0.012, 8, 28),
+      new THREE.TorusGeometry(0.32, 0.012, 8, 28),
       new THREE.MeshBasicMaterial({ color: 0xb87000 }),
     );
     ballLaunchRing.rotation.x = Math.PI / 2;
@@ -681,13 +741,18 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     );
     vibesBallAnchor.add(vibesBallHitMesh);
 
-    // SGX Energy Hoop Target Post & Glowing Rim
+    // Oriented SGX Energy Hoop Assembly facing the Launch Pad cleanly
+    const hoopAssembly = new THREE.Group();
+    hoopAssembly.position.set(hoopTargetPos.x, 0, hoopTargetPos.z);
+    hoopAssembly.lookAt(ballPadPos.x, 0, ballPadPos.z);
+    hoopStationGroup.add(hoopAssembly);
+
     const hoopPost = new THREE.Mesh(
       new THREE.CylinderGeometry(0.045, 0.065, 2.45, 8),
       new THREE.MeshStandardMaterial({ color: 0x18202c, metalness: 0.88, roughness: 0.22 }),
     );
-    hoopPost.position.set(hoopTargetPos.x, 1.22, hoopTargetPos.z - 0.35);
-    hoopStationGroup.add(hoopPost);
+    hoopPost.position.set(0, 1.22, -0.36);
+    hoopAssembly.add(hoopPost);
 
     const hoopBackboard = new THREE.Mesh(
       new THREE.BoxGeometry(0.92, 0.62, 0.04),
@@ -699,8 +764,8 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
         opacity: 0.82,
       }),
     );
-    hoopBackboard.position.set(hoopTargetPos.x, hoopTargetPos.y + 0.18, hoopTargetPos.z - 0.32);
-    hoopStationGroup.add(hoopBackboard);
+    hoopBackboard.position.set(0, hoopTargetPos.y + 0.18, -0.32);
+    hoopAssembly.add(hoopBackboard);
 
     const hoopBackboardBorder = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(0.92, 0.62, 0.04)),
@@ -709,10 +774,10 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     hoopBackboard.add(hoopBackboardBorder);
 
     const hoopRimMat = new THREE.MeshBasicMaterial({ color: 0xfdcc0d });
-    const hoopRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 12, 36), hoopRimMat);
+    const hoopRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 12, 36), hoopRimMat);
     hoopRim.rotation.x = Math.PI / 2;
-    hoopRim.position.copy(hoopTargetPos);
-    hoopStationGroup.add(hoopRim);
+    hoopRim.position.set(0, hoopTargetPos.y, 0);
+    hoopAssembly.add(hoopRim);
 
     // AR Tabletop Mat (visible in AR Preview Mode)
     const arTableMatGroup = new THREE.Group();
@@ -739,42 +804,42 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     arReticle.position.y = 0.015;
     arTableMatGroup.add(arReticle);
 
-    // Hero Product Mount + Bounding Box Dimensions Cage
+    // Hero Product Mount + Bounding Box Dimensions Cage (centered at y = 1.62 above 0.90m pedestal)
     const productMount = new THREE.Group();
-    productMount.position.set(0, 1.56, -1.2);
+    productMount.position.set(0, 1.62, -1.2);
     scene.add(productMount);
 
     const dimCage = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.15, 1.15, 1.15)),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.18, 1.18, 1.18)),
       new THREE.LineBasicMaterial({ color: 0x00ddff, transparent: true, opacity: 0.75 }),
     );
     dimCage.visible = false;
     productMount.add(dimCage);
 
-    // 3D Spatial Kiosk Panel (works in VR with lasers & on desktop/mobile clicks!)
+    // 3D Spatial Kiosk Panel (compact and low at z = +0.45 so Hero & Buyable Bays stay 100% unobstructed)
     const kioskMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.36, 0.61),
+      new THREE.PlaneGeometry(1.24, 0.56),
       new THREE.MeshBasicMaterial({ transparent: true }),
     );
-    kioskMesh.position.set(0, 0.92, -0.05);
-    kioskMesh.rotation.x = -Math.PI * 0.16;
+    kioskMesh.position.set(0, 0.66, 0.45);
+    kioskMesh.rotation.x = -Math.PI * 0.22;
     scene.add(kioskMesh);
 
-    // Live 3D Highbot Showroom Host Mount (`highbot.glb` on right flank of pedestal)
+    // Live 3D Highbot Showroom Host Mount (`highbot.glb` — symmetric Right Front Flank at +2.55, +1.05)
     const highbotHostGroup = new THREE.Group();
-    highbotHostGroup.position.set(1.55, 0.02, -0.95);
-    highbotHostGroup.rotation.y = -0.45;
+    highbotHostGroup.position.set(2.55, 0.02, 1.05);
+    highbotHostGroup.rotation.y = -0.62;
     scene.add(highbotHostGroup);
 
     const highbotPad = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.52, 0.08, 8),
+      new THREE.CylinderGeometry(0.46, 0.54, 0.08, 8),
       new THREE.MeshStandardMaterial({ color: 0x151a22, metalness: 0.85, roughness: 0.25 }),
     );
     highbotPad.position.y = 0.04;
     highbotHostGroup.add(highbotPad);
 
     const highbotPadRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.012, 10, 32),
+      new THREE.TorusGeometry(0.48, 0.012, 10, 32),
       new THREE.MeshBasicMaterial({ color: 0x00ddff }),
     );
     highbotPadRing.rotation.x = Math.PI / 2;
@@ -854,6 +919,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       sourceObj: THREE.Object3D,
       targetSize: number,
       scaleMult = 1.0,
+      exactMaxDim = false,
     ): THREE.Group {
       const clone = sourceObj.clone(true);
       clone.traverse((child) => {
@@ -873,7 +939,14 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-      const scale = (targetSize / maxDim) * scaleMult;
+      // Equalize perceived visual volume for elongated models (wrench, drone) while capping footprint cleanly
+      const volDim = Math.cbrt(
+        Math.max(size.x, 0.001) * Math.max(size.y, 0.001) * Math.max(size.z, 0.001),
+      );
+      const blendedDim = exactMaxDim ? maxDim : maxDim * 0.72 + volDim * 0.28;
+      const rawScale = (targetSize / Math.max(blendedDim, 0.001)) * scaleMult;
+      const maxAllowedScale = (targetSize * 1.18 * scaleMult) / maxDim;
+      const scale = exactMaxDim ? (targetSize / maxDim) * scaleMult : Math.min(rawScale, maxAllowedScale);
 
       clone.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
       clone.scale.setScalar(scale);
@@ -927,14 +1000,20 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     function normalizeAndMountHero(
       sourceObj: THREE.Object3D,
       variant: ProductVariant | undefined,
-      targetSize = 1.08,
+      targetSize = 1.12,
     ) {
       if (activeHeroModel) {
         productMount.remove(activeHeroModel);
       }
       const activeProd = storeRef.current.activeProduct;
-      const wrapper = cloneNormalizedGlb(sourceObj, targetSize, variant?.scaleMultiplier || 1.0);
-      if (activeProd.archetype === 'pillar_monument') {
+      const isPillar = activeProd.archetype === 'pillar_monument';
+      const wrapper = cloneNormalizedGlb(
+        sourceObj,
+        isPillar ? 1.05 : targetSize,
+        variant?.scaleMultiplier || 1.0,
+        isPillar,
+      );
+      if (isPillar) {
         // Official Guild Hall finish for brand/pillar sculptures (sgx-pilares + sgx-guild-hall)
         const pMeta = SGX_PILLARS[activeProd.pillar];
         const accentHex = variant ? variant.hex : finishColor(pMeta);
@@ -947,29 +1026,30 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     }
 
     // --- 1. Populate 6 Official Guild Hall Pillar Pedestal Stations (`sgx-guild-hall` + `sgx-pilares`) ---
-    // Brand order: Story, Showcase, Spark on the left wing; Stage, System, Synthesize on the right wing
+    // Spacious Back Sanctuary Arc with 1.88m–2.0m spacing and zero intervening objects:
+    // Story, Showcase, Spark on Left Wing; Stage, System, Synthesize on Right Wing
     const guildHallPillarCoords: Array<{ x: number; z: number }> = [
-      { x: -4.25, z: -2.65 }, // 0: SGX.Story (Left outer)
-      { x: -3.05, z: -3.35 }, // 1: SGX.Showcase (Left mid)
-      { x: -1.80, z: -3.95 }, // 2: SGX.Spark (Left inner)
-      { x: 1.80, z: -3.95 },  // 3: SGX.Stage (Right inner)
-      { x: 3.05, z: -3.35 },  // 4: SGX.System (Right mid)
-      { x: 4.25, z: -2.65 },  // 5: SGX.Synthesize (Right outer)
+      { x: -5.40, z: -5.60 }, // 0: SGX.Story (Left outer)
+      { x: -3.65, z: -6.35 }, // 1: SGX.Showcase (Left mid)
+      { x: -1.90, z: -6.85 }, // 2: SGX.Spark (Left inner)
+      { x: 1.90, z: -6.85 },  // 3: SGX.Stage (Right inner)
+      { x: 3.65, z: -6.35 },  // 4: SGX.System (Right mid)
+      { x: 5.40, z: -5.60 },  // 5: SGX.Synthesize (Right outer)
     ];
 
     PILLAR_LIST.forEach((pillarMeta, i) => {
-      const coord = guildHallPillarCoords[i] || { x: (i - 2.5) * 1.6, z: -3.5 };
+      const coord = guildHallPillarCoords[i] || { x: (i - 2.5) * 1.9, z: -6.0 };
       const px = coord.x;
       const pz = coord.z;
       const fColor = finishColor(pillarMeta);
 
       const station = new THREE.Group();
       station.position.set(px, 0, pz);
-      // Face toward the viewer in the Hall so the Orbitron / Share Tech Mono station screen reads clearly
-      station.lookAt(px * 0.35, 0, 2.8);
+      // Face toward the Hall center-front so every Orbitron / Share Tech Mono station plaque reads clearly
+      station.lookAt(px * 0.28, 0, 2.5);
       perimeterPillarGroup.add(station);
 
-      // Guild Hall Dark Gunmetal Pedestal Base & Octagonal Column
+      // Guild Hall Dark Gunmetal Pedestal Base & Octagonal Column (uniform 0.96m height)
       const pedFoot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.56, 0.66, 0.14, 8),
         new THREE.MeshStandardMaterial({ color: 0x0b1018, metalness: 0.92, roughness: 0.25 }),
@@ -1009,18 +1089,18 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       // Guild Hall Station Holo Screen (Orbitron title + Share Tech Mono role & covers)
       const plaqueTex = drawGuildHallPillarPlaque(pillarMeta, false);
       const plaqueMat = new THREE.MeshBasicMaterial({ map: plaqueTex, transparent: true });
-      const plaqueMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.42), plaqueMat);
-      plaqueMesh.position.set(0, 0.52, 0.52);
+      const plaqueMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.45), plaqueMat);
+      plaqueMesh.position.set(0, 0.52, 0.54);
       plaqueMesh.rotation.x = -0.18;
       station.add(plaqueMesh);
 
       // Subtle Volumetric Hall Spotlight Column above Pedestal
       const beamCol = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.38, 0.48, 3.2, 16, 1, true),
+        new THREE.CylinderGeometry(0.40, 0.50, 3.2, 16, 1, true),
         new THREE.MeshBasicMaterial({
           color: fColor,
           transparent: true,
-          opacity: 0.055,
+          opacity: 0.05,
           side: THREE.DoubleSide,
           depthWrite: false,
         }),
@@ -1028,32 +1108,32 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       beamCol.position.y = 2.55;
       station.add(beamCol);
 
-      // Sculpture Holder at y = 1.54 (0.95 m normalized sculpture floating above the 0.96 m pedestal)
+      // Sculpture Holder at y = 1.56 (exact 0.95 m normalized sculpture floating cleanly above the 0.96 m pedestal)
       const monumentAnchor = new THREE.Group();
-      monumentAnchor.position.y = 1.54;
+      monumentAnchor.position.y = 1.56;
       station.add(monumentAnchor);
 
       // Clickable raycast volume covering both the pedestal screen and the 0.95m pillar sculpture
       const hitMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.68, 0.68, 2.35, 8),
+        new THREE.CylinderGeometry(0.70, 0.70, 2.4, 8),
         new THREE.MeshBasicMaterial({ visible: false }),
       );
-      hitMesh.position.y = 1.18;
+      hitMesh.position.y = 1.20;
       hitMesh.userData.pillarKey = pillarMeta.key;
       station.add(hitMesh);
       pillarHitMeshes.push(hitMesh);
 
-      // Energy Beam connecting Overhead Orbital Core `(0, 4.15, -1.2)` to this Guild Hall Pillar Pedestal
+      // Energy Beam connecting Overhead Orbital Core `(0, 4.95, -2.6)` cleanly to this Guild Hall Pillar Pedestal
       const beamGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 4.15, -1.2),
-        new THREE.Vector3(px, 2.15, pz),
+        new THREE.Vector3(0, 4.95, -2.6),
+        new THREE.Vector3(px, 2.20, pz),
       ]);
       const beamMat = new THREE.LineDashedMaterial({
         color: fColor,
-        dashSize: 0.35,
-        gapSize: 0.18,
+        dashSize: 0.38,
+        gapSize: 0.22,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.42,
       });
       const beamLine = new THREE.Line(beamGeo, beamMat);
       beamLine.computeLineDistances();
@@ -1071,10 +1151,10 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       pillarEnergyBeams.push(stationRecord);
 
       // Load the official Spatialgineers Pillar GLB (`Story opt.glb`, `Showcase opt.glb`, `Spark Opt.glb`, etc.)
-      // Normalized to 0.95 m (official Guild Hall size) with the exact `hallFinish`!
+      // Normalized to exact 0.95 m (official Guild Hall size) with the exact `hallFinish`!
       loadOfficialGlb(pillarMeta.glbUrl)
         .then((glbScene) => {
-          const model = cloneNormalizedGlb(glbScene, 0.95);
+          const model = cloneNormalizedGlb(glbScene, 0.95, 1.0, true);
           const isCurrent = storeRef.current.activeProduct.pillar === pillarMeta.key;
           const finish = hallFinish(model, fColor, isCurrent ? 0.52 : 0.30);
           stationRecord.setHallGlow = finish.setGlow;
@@ -1086,7 +1166,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     // --- 2. Load Central Overhead SGX Orbital Core (`sgx-icon.glb`) with Guild Hall finish ---
     loadOfficialGlb(OFFICIAL_SGX_URLS.sgxIconGlb)
       .then((glbScene) => {
-        const coreModel = cloneNormalizedGlb(glbScene, 0.96);
+        const coreModel = cloneNormalizedGlb(glbScene, 1.05, 1.0, true);
         hallFinish(coreModel, '#FDCC0D', 0.35);
         orbitalCoreModelAnchor.add(coreModel);
       })
@@ -1095,7 +1175,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     // --- 3. Load High-Orbit SGX Guild Crest Easter Egg (`Sgxgs 1.glb`) with Guild Hall finish ---
     loadOfficialGlb(OFFICIAL_SGX_URLS.guildOrbGlb)
       .then((glbScene) => {
-        const guildModel = cloneNormalizedGlb(glbScene, 0.66);
+        const guildModel = cloneNormalizedGlb(glbScene, 0.68, 1.0, true);
         hallFinish(guildModel, '#00DDFF', 0.35);
         guildEasterEggGroup.add(guildModel);
       })
@@ -1105,7 +1185,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     let patrolDroneModel: THREE.Group | null = null;
     loadOfficialGlb(OFFICIAL_SGX_URLS.apexDroneGlb)
       .then((glbScene) => {
-        patrolDroneModel = cloneNormalizedGlb(glbScene, 0.72);
+        patrolDroneModel = cloneNormalizedGlb(glbScene, 0.68);
         patrolDroneGroup.add(patrolDroneModel);
       })
       .catch(() => {});
@@ -1147,7 +1227,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
 
     loadOfficialGlb(OFFICIAL_SGX_URLS.highVibesBallGlb)
       .then((glbScene) => {
-        hoopBallModel = cloneNormalizedGlb(glbScene, 0.42);
+        hoopBallModel = cloneNormalizedGlb(glbScene, 0.38, 1.0, true);
         vibesBallAnchor.add(hoopBallModel);
       })
       .catch(() => {});
@@ -1315,7 +1395,8 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       });
       const box = new THREE.Box3().setFromObject(clone);
       const size = box.getSize(new THREE.Vector3());
-      const scale = 1.32 / Math.max(size.y, 0.001);
+      // Official Guild Hall Highbot height: 1.35 m, feet on pedestal
+      const scale = 1.35 / Math.max(size.y, 0.001);
       clone.scale.setScalar(scale);
       const box2 = new THREE.Box3().setFromObject(clone);
       clone.position.y -= box2.min.y;
@@ -1331,57 +1412,99 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       })
       .catch(() => {});
 
-    // --- 7. Sync Secondary Showroom Pedestal Bays (100% Real Official SGX GLBs) ---
+    // --- 7. Sync Shoppable Front-Mid Merchandising Bays (All 4 Buyable Products Clearly Visible in Default Frame!) ---
     let bayBuildToken = 0;
+    const bayTexturesToDispose: THREE.Texture[] = [];
+    const bayModelAnchors: THREE.Group[] = [];
     function rebuildBays() {
       const token = ++bayBuildToken;
       while (bayGroup.children.length > 0) {
         bayGroup.remove(bayGroup.children[0]);
       }
+      while (bayTexturesToDispose.length > 0) {
+        bayTexturesToDispose.pop()?.dispose();
+      }
       bayHitMeshes.length = 0;
+      bayModelAnchors.length = 0;
 
       const { publishedProducts, activeProduct, merchant } = storeRef.current;
       if (merchant.layout !== 'semicircle') return;
 
-      const others = publishedProducts.filter((p) => p.id !== activeProduct.id).slice(0, 5);
-      const radius = 3.55;
-      others.forEach((prod, i) => {
-        const span = Math.PI * 0.76;
-        const startA = -Math.PI / 2 - span / 2;
-        const angle = others.length === 1 ? -Math.PI / 2 : startA + (i / (others.length - 1)) * span;
-        const bx = Math.cos(angle) * radius;
-        const bz = -1.2 + Math.sin(angle) * radius;
+      // Prioritize non-pillar flagship hardware/collectibles in the 4 buyable bays so shoppers see every purchasable SGX asset
+      const nonPillarOthers = publishedProducts.filter(
+        (p) => p.id !== activeProduct.id && !p.id.startsWith('prod-pillar-'),
+      );
+      const fallbackOthers = publishedProducts.filter(
+        (p) => p.id !== activeProduct.id && p.id.startsWith('prod-pillar-'),
+      );
+      const bayProducts = [...nonPillarOthers, ...fallbackOthers].slice(0, 4);
+
+      // Symmetrical Front-Mid Shoppable Arc: 100% visible inside default camera FOV (even on 4:3 screens),
+      // with >= 2.13m separation from Hero, Highbot, Hoop, and >= 4.1m clearance in front of the 6 Back Guild Hall Pillars.
+      const sideWingCoords: Array<{ x: number; z: number; faceX: number }> = [
+        { x: -2.25, z: -2.75, faceX: 0 }, // Left Inner Buyable Bay
+        { x: -3.65, z: -1.15, faceX: 0 }, // Left Outer Buyable Bay
+        { x: 2.25, z: -2.75, faceX: 0 },  // Right Inner Buyable Bay
+        { x: 3.65, z: -1.15, faceX: 0 },  // Right Outer Buyable Bay
+      ];
+
+      bayProducts.forEach((prod, i) => {
+        const slot = sideWingCoords[i];
+        if (!slot) return;
 
         const g = new THREE.Group();
-        g.position.set(bx, 0, bz);
-        g.lookAt(0, 0, 1.2);
+        g.position.set(slot.x, 0, slot.z);
+        // Face smoothly toward the shopper camera at (0, 0, 6.2) so every price tag & 3D product reads head-on
+        g.lookAt(slot.x * 0.2, 0, 6.2);
 
         const plinth = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.42, 0.5, 0.72, 6),
-          new THREE.MeshStandardMaterial({ color: 0x141922, metalness: 0.85, roughness: 0.28 }),
+          new THREE.CylinderGeometry(0.48, 0.58, 0.84, 8),
+          new THREE.MeshStandardMaterial({ color: 0x111824, metalness: 0.88, roughness: 0.26 }),
         );
-        plinth.position.y = 0.36;
+        plinth.position.y = 0.42;
         g.add(plinth);
 
-        const pCol = SGX_PILLARS[prod.pillar].color;
+        const pCol = finishColor(SGX_PILLARS[prod.pillar]);
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.43, 0.012, 8, 28),
+          new THREE.TorusGeometry(0.50, 0.016, 10, 32),
           new THREE.MeshBasicMaterial({ color: pCol }),
         );
         ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.73;
+        ring.position.y = 0.85;
         g.add(ring);
 
+        // Signature Yellow Base Collar distinguishing Buyable Product Bays from decorative pillars
+        const buyCollar = new THREE.Mesh(
+          new THREE.TorusGeometry(0.57, 0.012, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfdcc0d, transparent: true, opacity: 0.78 }),
+        );
+        buyCollar.rotation.x = Math.PI / 2;
+        buyCollar.position.y = 0.05;
+        g.add(buyCollar);
+
+        // Crisp 3D Price & Name Holo-Tag on the front of the pedestal
+        const tagTex = drawBayPriceTag(prod);
+        bayTexturesToDispose.push(tagTex);
+        const tagMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.94, 0.37),
+          new THREE.MeshBasicMaterial({ map: tagTex, transparent: true }),
+        );
+        tagMesh.position.set(0, 0.46, 0.55);
+        tagMesh.rotation.x = -0.18;
+        g.add(tagMesh);
+
         const bayModelAnchor = new THREE.Group();
-        bayModelAnchor.position.y = 1.08;
+        bayModelAnchor.position.y = 1.40;
         g.add(bayModelAnchor);
+        bayModelAnchors.push(bayModelAnchor);
 
         loadOfficialGlb(prod.glbUrl)
           .then((glbScene) => {
             if (token !== bayBuildToken) return;
-            const mini = cloneNormalizedGlb(glbScene, 0.58);
-            if (prod.archetype === 'pillar_monument') {
-              hallFinish(mini, finishColor(SGX_PILLARS[prod.pillar]), 0.3);
+            const isPillar = prod.archetype === 'pillar_monument';
+            const mini = cloneNormalizedGlb(glbScene, 0.86, 1.0, isPillar);
+            if (isPillar) {
+              hallFinish(mini, pCol, 0.34);
             } else {
               applyVariantFinish(mini, prod.variants[0]);
             }
@@ -1391,10 +1514,10 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
 
         // Invisible clickable proxy cylinder for fast raycasting
         const hit = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.54, 0.54, 1.65, 8),
+          new THREE.CylinderGeometry(0.64, 0.64, 2.0, 8),
           new THREE.MeshBasicMaterial({ visible: false }),
         );
-        hit.position.y = 0.82;
+        hit.position.y = 1.0;
         hit.userData.productId = prod.id;
         g.add(hit);
         bayHitMeshes.push(hit);
@@ -1492,24 +1615,27 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
     function applyCameraPreset(preset: string) {
       if (renderer.xr.isPresenting) return;
       if (preset === 'hero') {
-        camTargetPos = new THREE.Vector3(0, 1.72, 0);
-        camTargetLook = new THREE.Vector3(0, 1.38, -1.2);
+        // Wide flagship shopping view framing Hero + all 4 Buyable Bays + Highbot + Hoop + all 6 Guild Hall Pillars
+        camTargetPos = new THREE.Vector3(0, 2.75, 6.2);
+        camTargetLook = new THREE.Vector3(0, 1.35, -1.8);
       } else if (preset === 'pillars') {
-        // Frame all 6 Guild Hall Pillar Pedestals across the stage
-        camTargetPos = new THREE.Vector3(0, 2.35, 2.45);
-        camTargetLook = new THREE.Vector3(0, 1.45, -3.45);
+        // Frame all 6 unobstructed Guild Hall Pillar Pedestals cleanly across the back sanctuary
+        camTargetPos = new THREE.Vector3(0, 2.65, 1.2);
+        camTargetLook = new THREE.Vector3(0, 1.55, -6.2);
       } else if (preset === 'showroom') {
-        camTargetPos = new THREE.Vector3(0, 3.45, 2.8);
-        camTargetLook = new THREE.Vector3(0, 1.15, -1.4);
+        // High panoramic architectural overview of the entire V-Commerce Guild Hall
+        camTargetPos = new THREE.Vector3(0, 5.2, 8.2);
+        camTargetLook = new THREE.Vector3(0, 1.2, -2.5);
       } else if (preset === 'closeup') {
-        camTargetPos = new THREE.Vector3(0.45, 1.62, -2.05);
-        camTargetLook = new THREE.Vector3(0, 1.56, -1.2);
+        // True intimate inspection close-up on the Hero Product
+        camTargetPos = new THREE.Vector3(0.55, 1.72, 1.15);
+        camTargetLook = new THREE.Vector3(0, 1.62, -1.2);
       } else if (preset === 'highbot') {
-        camTargetPos = new THREE.Vector3(1.15, 1.35, -1.75);
-        camTargetLook = new THREE.Vector3(1.55, 0.92, -0.95);
+        camTargetPos = new THREE.Vector3(1.25, 1.48, 3.15);
+        camTargetLook = new THREE.Vector3(2.55, 0.92, 1.05);
       } else if (preset === 'orbital') {
-        camTargetPos = new THREE.Vector3(0, 2.35, 1.85);
-        camTargetLook = new THREE.Vector3(0, 3.95, -1.2);
+        camTargetPos = new THREE.Vector3(0, 3.2, 5.8);
+        camTargetLook = new THREE.Vector3(0, 4.75, -2.6);
       }
     }
 
@@ -1736,13 +1862,17 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
         (sess as XRSession & { environmentBlendMode?: string })?.environmentBlendMode ===
           'alpha-blend' ||
         (sess as XRSession & { environmentBlendMode?: string })?.environmentBlendMode === 'additive';
+      playerRig.position.set(0, 0, isAr ? 0 : 3.6);
       storeRef.current.setXrStatus(isAr ? 'ar' : 'vr');
       syncLayoutAndEnv();
     });
 
     renderer.xr.addEventListener('sessionend', () => {
       currentSession = null;
-      playerRig.position.set(0, 0, 3.6);
+      playerRig.position.set(0, 0, 0);
+      camera.position.set(0, 2.75, 6.2);
+      controls.target.set(0, 1.35, -1.8);
+      controls.update();
       storeRef.current.setXrStatus('idle');
       syncLayoutAndEnv();
     });
@@ -1861,7 +1991,7 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
 
       // Gentle product levitation & rotation (unless grabbed in VR)
       if (!isLite) {
-        productMount.position.y = 1.56 + Math.sin(t * 1.45) * 0.045;
+        productMount.position.y = 1.62 + Math.sin(t * 1.45) * 0.04;
       }
       if (grabbingController) {
         const dx = grabbingController.position.x - prevGrabPos.x;
@@ -1882,37 +2012,41 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       orbitalCoreModelAnchor.rotation.y = t * 0.55;
       orbitalCoreModelAnchor.position.y = Math.sin(t * 1.8) * 0.06;
 
-      // Orbit the SGX Guild Crest Easter Egg (`Sgxgs 1.glb`) around the upper showroom ring
+      // Orbit the SGX Guild Crest Easter Egg (`Sgxgs 1.glb`) safely in upper airspace around (0, 4.65, -2.6)
       if (!isLite) {
         const orbAngle = t * 0.42;
         guildEasterEggGroup.position.set(
-          Math.cos(orbAngle) * 2.75,
-          3.85 + Math.sin(t * 2.1) * 0.12,
-          -1.2 + Math.sin(orbAngle) * 2.75,
+          Math.cos(orbAngle) * 3.2,
+          4.65 + Math.sin(t * 2.1) * 0.12,
+          -2.6 + Math.sin(orbAngle) * 3.2,
         );
         guildEasterEggGroup.rotation.y = -orbAngle + Math.PI / 2;
         guildOrbRing.rotation.x = t * 1.4;
       }
 
-      // Autonomous Patrol Recon Drone (`apex-drone.glb`) figure-8 flight path
+      // Autonomous Patrol Recon Drone (`apex-drone.glb`) high upper patrol path (y = 3.75m, >1.5m above all pillars/bays)
       if (!isLite) {
-        const dAngle = t * 0.52;
-        const dx = Math.sin(dAngle) * 3.4;
-        const dz = -1.2 + Math.sin(dAngle * 2) * 1.85;
-        const dy = 2.65 + Math.cos(dAngle * 2) * 0.18;
+        const dAngle = t * 0.46;
+        const dx = Math.sin(dAngle) * 3.8;
+        const dz = -1.6 + Math.sin(dAngle * 2) * 1.35;
+        const dy = 3.75 + Math.cos(dAngle * 2) * 0.14;
         patrolDroneGroup.position.set(dx, dy, dz);
-        patrolDroneGroup.rotation.y = Math.atan2(Math.cos(dAngle) * 3.4, Math.cos(dAngle * 2) * 3.7);
-        patrolDroneGroup.rotation.z = Math.sin(dAngle) * -0.14;
+        patrolDroneGroup.rotation.y = Math.atan2(Math.cos(dAngle) * 3.8, Math.cos(dAngle * 2) * 2.7);
+        patrolDroneGroup.rotation.z = Math.sin(dAngle) * -0.12;
       }
 
-      // Rotate 6 Guild Hall Pillar Sculptures (`Pilares/Opt/*.glb`) with exact sgxPillars3d formula: t * 0.45 + idx * 0.6
+      // Rotate 6 Guild Hall Pillar Sculptures (`Pilares/Opt/*.glb`) + 4 Shoppable Product Bay Models
       const reduceMotion =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (!isLite && !reduceMotion) {
         pillarEnergyBeams.forEach((b, idx) => {
           b.monumentAnchor.rotation.y = t * 0.45 + idx * 0.6;
-          b.monumentAnchor.position.y = 1.54 + Math.sin(t * 1.6 + idx * 0.6) * 0.035;
+          b.monumentAnchor.position.y = 1.56 + Math.sin(t * 1.6 + idx * 0.6) * 0.035;
+        });
+        bayModelAnchors.forEach((anchor, idx) => {
+          anchor.rotation.y = t * 0.52 + idx * 1.1;
+          anchor.position.y = 1.40 + Math.sin(t * 1.8 + idx * 0.9) * 0.035;
         });
       }
 
@@ -2106,6 +2240,9 @@ export const ShowroomViewport3D: React.FC<ShowroomViewport3DProps> = ({ xrHandle
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      while (bayTexturesToDispose.length > 0) {
+        bayTexturesToDispose.pop()?.dispose();
+      }
       controls.dispose();
       envTex.dispose();
       dracoLoader.dispose();
